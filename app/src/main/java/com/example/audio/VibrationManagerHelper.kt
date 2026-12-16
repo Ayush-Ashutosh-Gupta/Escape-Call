@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.util.Log
 import com.example.model.VibrationPattern
 
 class VibrationManagerHelper(private val context: Context) {
@@ -32,7 +31,6 @@ class VibrationManagerHelper(private val context: Context) {
                 vibrator.vibrate(pattern.timings, 0)
             }
         } catch (e: Exception) {
-            Log.e("VibrationManagerHelper", "Vibration error: ${e.message}")
         }
     }
 
@@ -47,7 +45,6 @@ class VibrationManagerHelper(private val context: Context) {
                 vibrator.vibrate(120)
             }
         } catch (e: Exception) {
-            Log.e("VibrationManagerHelper", "Single pulse vibration error: ${e.message}")
         }
     }
 
@@ -55,7 +52,6 @@ class VibrationManagerHelper(private val context: Context) {
         try {
             vibrator?.cancel()
         } catch (e: Exception) {
-            Log.e("VibrationManagerHelper", "Error canceling vibration: ${e.message}")
         }
     }
 }

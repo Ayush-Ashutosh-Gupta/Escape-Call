@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.util.Log
 import com.example.model.CallerVoice
 import com.example.model.RingtoneStyle
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +33,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
         try {
             tts = TextToSpeech(context.applicationContext, this)
         } catch (e: Exception) {
-            Log.e("RingtoneAudioPlayer", "TTS Init error: ${e.message}")
         }
     }
 
@@ -43,7 +41,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
             val result = tts?.setLanguage(Locale.US)
             if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
                 isTtsReady = true
-                Log.d("RingtoneAudioPlayer", "TTS successfully initialized")
             }
         }
     }
@@ -62,7 +59,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
                     RingtoneStyle.SILENT -> {}
                 }
             } catch (e: Exception) {
-                Log.e("RingtoneAudioPlayer", "Audio error: ${e.message}")
             }
         }
     }
@@ -84,7 +80,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
                     RingtoneStyle.SILENT -> {}
                 }
             } catch (e: Exception) {
-                Log.e("RingtoneAudioPlayer", "Preview audio error: ${e.message}")
             } finally {
                 onComplete()
             }
@@ -109,41 +104,53 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
             try {
                 val voices = currentTts.voices
                 if (!voices.isNullOrEmpty()) {
-                    val matched = voices.find { v ->
+                    val englishVoices = voices.filter { v ->
+                        v.locale.language.equals("en", ignoreCase = true)
+                    }
+                    val candidates = if (englishVoices.isNotEmpty()) englishVoices else voices.toList()
+                    val matched = candidates.firstOrNull { v ->
                         val name = v.name.lowercase()
-                        val isLangMatch = v.locale.language == Locale.getDefault().language || v.locale.language == "en"
-                        if (!isLangMatch) return@find false
-
                         if (voice == CallerVoice.FEMALE) {
-                            (name.contains("female") || name.contains("fem") || name.contains("eva") || 
-                             name.contains("samantha") || name.contains("zira") || name.contains("tpf") || name.contains("fis")) && 
-                            !name.contains("male")
+                            name.contains("female") || name.contains("fem") ||
+                                name.endsWith("-f") || name.contains("_f_") ||
+                                name.contains("samantha") || name.contains("zira") ||
+                                name.contains("karen") || name.contains("tessa") ||
+                                name.contains("fiona") || name.contains("veena")
                         } else {
-                            // Target rich male voices
-                            (name.contains("male") || name.contains("david") || name.contains("alex") || 
-                             name.contains("guy") || name.contains("george") || name.contains("iom") || 
-                             name.contains("iob") || name.contains("tpd") || name.contains("rjs") || name.contains("aub")) && 
-                            !name.contains("female") && !name.contains("fem")
+                            name.contains("male") || name.contains("masculine") ||
+                                name.endsWith("-m") || name.contains("_m_") ||
+                                name.contains("david") || name.contains("alex") ||
+                                name.contains("daniel") || name.contains("tom") ||
+                                name.contains("george") || name.contains("rishi")
+                        }
+                    } ?: candidates.firstOrNull { v ->
+                        val name = v.name.lowercase()
+                        if (voice == CallerVoice.FEMALE) {
+                            !(name.contains("male") || name.contains("masculine") || name.endsWith("-m"))
+                        } else {
+                            !(name.contains("female") || name.contains("fem") || name.endsWith("-f"))
                         }
                     }
                     if (matched != null) {
                         currentTts.voice = matched
                         matchedVoiceFound = true
-                        Log.d("RingtoneAudioPlayer", "Selected TTS voice: ${matched.name}")
                     }
                 }
             } catch (e: Exception) {
-                Log.w("RingtoneAudioPlayer", "Voice selection exception: ${e.message}")
+                // Fall back to locale-based voice selection below.
             }
         }
 
+        if (!matchedVoiceFound) {
+            currentTts.setLanguage(Locale.US)
+        }
+
         if (voice == CallerVoice.FEMALE) {
-            currentTts.setPitch(1.12f)
-            currentTts.setSpeechRate(0.98f)
+            currentTts.setPitch(1.05f)
+            currentTts.setSpeechRate(0.95f)
         } else {
-            // Natural, deep masculine resonance
-            currentTts.setPitch(if (matchedVoiceFound) 0.88f else 0.80f)
-            currentTts.setSpeechRate(0.92f)
+            currentTts.setPitch(0.90f)
+            currentTts.setSpeechRate(0.90f)
         }
     }
 
@@ -179,7 +186,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
                     delay(pauseMs)
                 }
             } catch (e: Exception) {
-                Log.e("RingtoneAudioPlayer", "Simulated voice loop error: ${e.message}")
             }
         }
     }
@@ -201,7 +207,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
                     delay(1200L)
                 }
             } catch (e: Exception) {
-                Log.e("RingtoneAudioPlayer", "Voice preview error: ${e.message}")
             } finally {
                 onComplete()
             }
@@ -337,7 +342,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
             track.write(pcmData, 0, pcmData.size)
             track.play()
         } catch (e: Exception) {
-            Log.e("RingtoneAudioPlayer", "AudioTrack chunk playback error: ${e.message}")
         }
     }
 
@@ -392,7 +396,6 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
                 it.release()
             }
         } catch (e: Exception) {
-            Log.e("RingtoneAudioPlayer", "Error releasing AudioTrack: ${e.message}")
         } finally {
             audioTrack = null
         }

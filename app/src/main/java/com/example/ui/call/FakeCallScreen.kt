@@ -194,11 +194,11 @@ private fun IncomingCallView(
             modifier = Modifier.padding(top = 24.dp)
         ) {
             Text(
-                text = "INCOMING CALL",
+                text = "Incoming call",
                 color = Color(0xFF94A3B8),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 2.sp
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.5.sp
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -206,8 +206,8 @@ private fun IncomingCallView(
             Text(
                 text = settings.callerName,
                 color = Color.White,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("incoming_caller_name")
             )
@@ -225,7 +225,7 @@ private fun IncomingCallView(
         // Center section: Avatar with animated ripple rings
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(240.dp)
+            modifier = Modifier.size(260.dp)
         ) {
             // Ripple wave 1
             Box(
@@ -248,7 +248,7 @@ private fun IncomingCallView(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(130.dp)
+                    .size(150.dp)
                     .clip(CircleShape)
                     .background(Color(0xFF1E293B))
                     .border(3.dp, Color(0xFF10B981).copy(alpha = 0.8f), CircleShape)
@@ -296,7 +296,7 @@ private fun IncomingCallView(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(76.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFEF4444))
                             .clickable { onDecline() }
@@ -325,7 +325,7 @@ private fun IncomingCallView(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(76.dp)
                             .clip(CircleShape)
                             .background(Color(0xFF10B981))
                             .clickable { onAccept() }

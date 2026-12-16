@@ -10,8 +10,12 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,6 +79,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -180,7 +185,6 @@ fun SettingsDashboardScreen(
                     )
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
             }
         }
     }
@@ -192,15 +196,22 @@ fun SettingsDashboardScreen(
         }
     }
 
+    var contentVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { contentVisible = true }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
+        AnimatedVisibility(
+            visible = contentVisible,
+            enter = fadeIn(animationSpec = tween(320)) + slideInVertically(initialOffsetY = { 24 })
+        ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
                 CleanMinimalismHeader(
@@ -227,7 +238,6 @@ fun SettingsDashboardScreen(
                             )
                             context.startActivity(intent)
                         } catch (e: Exception) {
-                            e.printStackTrace()
                         }
                     })
                 }
@@ -387,6 +397,7 @@ fun SettingsDashboardScreen(
                 Spacer(modifier = Modifier.height(28.dp))
             }
         }
+        }
     }
 }
 
@@ -450,7 +461,7 @@ private fun ActiveServiceCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -500,7 +511,7 @@ private fun QuickLaunchCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -549,10 +560,10 @@ private fun QuickLaunchCard(
                 Button(
                     onClick = onTriggerInstant,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = IndigoContainer,
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        containerColor = IndigoPrimary,
+                        contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     modifier = Modifier
                         .weight(1f)
                         .height(44.dp)
@@ -569,13 +580,13 @@ private fun QuickLaunchCard(
                         text = "Trigger Now",
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
-                        color = IndigoDark
+                        color = Color.White
                     )
                 }
 
                 OutlinedButton(
                     onClick = { onTriggerWithDelay(5) },
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = IndigoPrimary),
                     modifier = Modifier
                         .weight(1f)
@@ -606,7 +617,7 @@ private fun VolumeTriggerSelectionCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -804,7 +815,7 @@ private fun CallerProfileCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -1098,7 +1109,7 @@ private fun AudioVibrationCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -1223,7 +1234,7 @@ private fun AdvancedOptionsCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -1275,7 +1286,7 @@ private fun CallerVoiceCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -1465,7 +1476,7 @@ private fun VoiceOptionCard(
 private fun DiscreetUsageTipsCard() {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {

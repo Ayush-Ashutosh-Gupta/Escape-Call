@@ -19,7 +19,6 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.MainActivity
@@ -110,7 +109,6 @@ class EscapeCallService : Service() {
                 volumeObserver!!
             )
         } catch (e: Exception) {
-            Log.w("EscapeCallService", "Volume observer registration note: ${e.message}")
         }
 
         serviceScope.launch {
@@ -151,7 +149,6 @@ class EscapeCallService : Service() {
 
             if (volumeDownTaps.size >= 3) {
                 volumeDownTaps.clear()
-                Log.d("EscapeCallService", "3 Rapid Volume Down taps detected! Launching escape call.")
                 provideTactilePocketFeedback()
                 executeFakeCall(settings.delaySeconds)
                 return
@@ -165,7 +162,6 @@ class EscapeCallService : Service() {
                 if (holdDuration >= 2800L) {
                     volumeHoldStartTime = 0L
                     lastVolumeDownTime = 0L
-                    Log.d("EscapeCallService", "Volume Down button held for 3s! Launching escape call.")
                     provideTactilePocketFeedback()
                     executeFakeCall(settings.delaySeconds)
                     return
@@ -189,7 +185,6 @@ class EscapeCallService : Service() {
                     acquire()
                 }
             } catch (e: Exception) {
-                Log.e("EscapeCallService", "Error acquiring partial wake lock: ${e.message}")
             }
         }
     }
@@ -214,7 +209,6 @@ class EscapeCallService : Service() {
                 }
             }
         } catch (e: Exception) {
-            Log.w("EscapeCallService", "Tactile feedback error: ${e.message}")
         }
     }
 
@@ -278,23 +272,19 @@ class EscapeCallService : Service() {
             try {
                 notificationManager.notify(CALL_NOTIFICATION_ID, incomingCallNotification)
             } catch (e: SecurityException) {
-                Log.w("EscapeCallService", "Permission issue for notification: ${e.message}")
             }
 
             try {
                 fullScreenPendingIntent.send()
             } catch (e: Exception) {
-                Log.d("EscapeCallService", "PendingIntent direct send note: ${e.message}")
             }
 
             // Direct start activity (guaranteed when SYSTEM_ALERT_WINDOW is granted)
             try {
                 startActivity(callIntent)
             } catch (e: Exception) {
-                Log.w("EscapeCallService", "Direct startActivity note: ${e.message}")
             }
         } catch (e: Exception) {
-            Log.e("EscapeCallService", "Failed to launch FakeCallActivity: ${e.message}")
         }
     }
 

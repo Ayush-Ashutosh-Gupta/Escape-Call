@@ -15,3 +15,7 @@
 bin/
 gen/
 out/
+
+# Keystores and signing material
+*.jks
+*.keystore
