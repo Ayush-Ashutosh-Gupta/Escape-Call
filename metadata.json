@@ -1,5 +1,4 @@
 {
-  "name": "EscapeCall",
-  "description": "Discreet escape call generator with volume button triggers, realistic incoming call UI, customizable caller profiles, ringtones, and vibration patterns.",
-  "requestFramePermissions": []
+  "name": "Escape Call",
+  "description": "Discreet escape call generator with volume button triggers, realistic incoming call UI, customizable caller profiles, ringtones, and vibration patterns."
 }
