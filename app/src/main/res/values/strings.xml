@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">EscapeCall</string>
+    <string name="app_name">Escape Call</string>
     <string name="service_notification_title">EscapeCall Active</string>
     <string name="service_notification_desc">Listening for trigger to generate escape call</string>
     <string name="service_notification_channel">EscapeCall Background Listener</string>

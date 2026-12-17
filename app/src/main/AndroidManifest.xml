@@ -62,7 +62,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                <action android:name="com.example.escapecall.RESTART_SERVICE" />
+                <action android:name="com.ayushashutoshgupta.escapecall.RESTART_SERVICE" />
             </intent-filter>
         </receiver>
     </application>
