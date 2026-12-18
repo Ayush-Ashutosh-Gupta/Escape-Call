@@ -258,7 +258,7 @@ class EscapeCallService : Service() {
             val incomingCallNotification = NotificationCompat.Builder(this, CHANNEL_CALL_ID)
                 .setSmallIcon(R.drawable.escape_call_icon)
                 .setContentTitle(settings.callerName)
-                .setContentText("Incoming Escape Call...")
+                .setContentText("Incoming call")
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

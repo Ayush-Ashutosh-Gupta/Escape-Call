@@ -4,7 +4,7 @@
     <string name="service_notification_desc">Listening for trigger to generate escape call</string>
     <string name="service_notification_channel">EscapeCall Background Listener</string>
     <string name="primed_call_channel">Escape Call Trigger Alert</string>
-    <string name="incoming_call_channel">Incoming Escape Call</string>
+    <string name="incoming_call_channel">Incoming calls</string>
     <string name="incoming_call_title">Incoming Call</string>
     <string name="primed_notification_title">Escape Call Ready</string>
     <string name="primed_notification_desc">Shake phone again to trigger call, or tap to start</string>
