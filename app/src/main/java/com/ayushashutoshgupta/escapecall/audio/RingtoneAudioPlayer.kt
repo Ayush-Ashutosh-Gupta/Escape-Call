@@ -28,6 +28,7 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
     private val scope = CoroutineScope(Dispatchers.Default)
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
+    @Volatile private var muted = false
 
     init {
         try {
@@ -83,6 +84,20 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
             } finally {
                 onComplete()
             }
+        }
+    }
+
+    fun setMuted(value: Boolean) {
+        muted = value
+        if (value) {
+            try {
+                tts?.stop()
+            } catch (e: Exception) {
+            }
+        }
+        try {
+            audioTrack?.setVolume(if (value) 0f else 1f)
+        } catch (e: Exception) {
         }
     }
 
@@ -168,7 +183,7 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
                         configureTtsVoice(callerVoice)
                         val params = Bundle().apply {
                             putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_VOICE_CALL)
-                            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+                            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, if (muted) 0f else 1.0f)
                         }
                         tts?.speak(phrase, TextToSpeech.QUEUE_FLUSH, params, "call_phrase_$phraseIndex")
                     } else {
@@ -340,6 +355,7 @@ class RingtoneAudioPlayer(private val context: Context) : TextToSpeech.OnInitLis
 
             audioTrack = track
             track.write(pcmData, 0, pcmData.size)
+            if (muted) track.setVolume(0f)
             track.play()
         } catch (e: Exception) {
         }

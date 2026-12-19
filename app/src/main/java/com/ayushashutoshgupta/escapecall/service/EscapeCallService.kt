@@ -257,7 +257,7 @@ class EscapeCallService : Service() {
             // Build full-screen intent notification
             val incomingCallNotification = NotificationCompat.Builder(this, CHANNEL_CALL_ID)
                 .setSmallIcon(R.drawable.escape_call_icon)
-                .setContentTitle(settings.callerName)
+                .setContentTitle(settings.callerName.trim().ifEmpty { "Unknown" })
                 .setContentText("Incoming call")
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_CALL)

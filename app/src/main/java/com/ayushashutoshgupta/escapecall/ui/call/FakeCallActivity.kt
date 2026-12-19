@@ -105,6 +105,7 @@ class FakeCallActivity : ComponentActivity() {
                             stopAllMedia()
                             finish()
                         },
+                        onMuteChanged = { muted -> ringtonePlayer.setMuted(muted) },
                         incomingSession = incomingSession.intValue
                     )
                 }
@@ -202,6 +203,7 @@ class FakeCallActivity : ComponentActivity() {
 
     private fun stopAllMedia() {
         ringtonePlayer.stop()
+        ringtonePlayer.setMuted(false)
         vibrationHelper.stop()
     }
 

@@ -52,7 +52,7 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -84,6 +84,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ayushashutoshgupta.escapecall.R
@@ -155,10 +156,11 @@ fun FakeCallScreen(
     onEndCall: () -> Unit,
     onMissedCall: () -> Unit = onDeclineCall,
     onMinimizeCall: () -> Unit = onEndCall,
+    onMuteChanged: (Boolean) -> Unit = {},
     incomingSession: Int = 0
 ) {
     var callState by remember { mutableStateOf(CallScreenState.INCOMING) }
-    var callDurationSeconds by remember { mutableIntStateOf(0) }
+    val timer = remember { CallTimer() }
     var isMuted by remember { mutableStateOf(false) }
     var isSpeakerOn by remember { mutableStateOf(false) }
     var isOnHold by remember { mutableStateOf(false) }
@@ -170,7 +172,6 @@ fun FakeCallScreen(
     // A new incoming session (for example a second call) resets the screen completely.
     LaunchedEffect(incomingSession) {
         callState = CallScreenState.INCOMING
-        callDurationSeconds = 0
         isMuted = false
         isSpeakerOn = false
         isOnHold = false
@@ -199,15 +200,6 @@ fun FakeCallScreen(
                 }
             }
             else -> Unit
-        }
-    }
-
-    LaunchedEffect(callState, isOnHold) {
-        if (callState == CallScreenState.CONNECTED && !isOnHold) {
-            while (true) {
-                delay(1_000)
-                callDurationSeconds++
-            }
         }
     }
 
@@ -244,16 +236,10 @@ fun FakeCallScreen(
                     )
                 }
                 CallScreenState.CALLING, CallScreenState.CONNECTED -> {
-                    val durationText = if (state == CallScreenState.CALLING) {
-                        "Calling..."
-                    } else if (isOnHold) {
-                        "On hold"
-                    } else {
-                        String.format(Locale.US, "%02d:%02d", callDurationSeconds / 60, callDurationSeconds % 60)
-                    }
                     ConnectedCallView(
                         settings = settings,
-                        statusText = durationText,
+                        callState = state,
+                        timer = timer,
                         isMuted = isMuted,
                         isSpeakerOn = isSpeakerOn,
                         isOnHold = isOnHold,
@@ -262,7 +248,11 @@ fun FakeCallScreen(
                         onMinimize = {
                             if (showKeypad) showKeypad = false else onMinimizeCall()
                         },
-                        onToggleMute = { isMuted = !isMuted },
+                        onToggleMute = {
+                            val muted = !isMuted
+                            isMuted = muted
+                            onMuteChanged(muted)
+                        },
                         onToggleSpeaker = { isSpeakerOn = !isSpeakerOn },
                         onToggleHold = { isOnHold = !isOnHold },
                         onToggleKeypad = { showKeypad = !showKeypad },
@@ -410,7 +400,7 @@ private fun IncomingCallView(
             CallerAvatar(settings = settings, size = 116.dp)
             Spacer(modifier = Modifier.height(26.dp))
             Text(
-                text = settings.callerName,
+                text = callerDisplayName(settings.callerName),
                 color = TextPrimary,
                 fontSize = 34.sp,
                 lineHeight = 40.sp,
@@ -452,7 +442,7 @@ private fun IncomingCallView(
                 verticalAlignment = Alignment.Top
             ) {
                 IncomingQuickAction(
-                    icon = Icons.Outlined.Notifications,
+                    icon = Icons.Outlined.Schedule,
                     label = "Remind me",
                     onClick = onOpenRemind
                 )
@@ -495,7 +485,8 @@ private fun IncomingCallView(
 @Composable
 private fun ConnectedCallView(
     settings: EscapeCallSettings,
-    statusText: String,
+    callState: CallScreenState,
+    timer: CallTimer,
     isMuted: Boolean,
     isSpeakerOn: Boolean,
     isOnHold: Boolean,
@@ -511,16 +502,19 @@ private fun ConnectedCallView(
     onEndCall: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    val toneGenerator = remember {
-        try {
-            ToneGenerator(AudioManager.STREAM_DTMF, 80)
-        } catch (e: Exception) {
-            null
+
+    // The timer runs only while the call is connected and not on hold.
+    LaunchedEffect(callState, isOnHold) {
+        if (callState == CallScreenState.CONNECTED && !isOnHold) {
+            while (true) {
+                delay(1_000)
+                timer.seconds++
+            }
         }
     }
-    DisposableEffect(Unit) {
-        onDispose { toneGenerator?.release() }
-    }
+
+    // System back hides the keypad first, like a real phone call screen.
+    BackHandler(enabled = showKeypad) { onMinimize() }
 
     Box(
         modifier = Modifier
@@ -531,13 +525,14 @@ private fun ConnectedCallView(
         if (showKeypad) {
             inlineKeypad(
                 settings = settings,
-                statusText = statusText,
+                callState = callState,
+                isOnHold = isOnHold,
+                timer = timer,
                 dialedDigits = dialedDigits,
                 onMinimize = onMinimize,
-                onDigitPressed = { key ->
-                    toneGenerator?.startTone(key.tone, 120)
+                onDigitPressed = { digit ->
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onDigitPressed(key.digit)
+                    onDigitPressed(digit)
                 },
                 onBackspace = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -577,7 +572,7 @@ private fun ConnectedCallView(
             CallerAvatar(settings = settings, size = 92.dp)
             Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = settings.callerName,
+                text = callerDisplayName(settings.callerName),
                 color = TextPrimary,
                 fontSize = 28.sp,
                 lineHeight = 34.sp,
@@ -586,8 +581,10 @@ private fun ConnectedCallView(
                 maxLines = 2
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = statusText,
+            CallStatusText(
+                callState = callState,
+                isOnHold = isOnHold,
+                timer = timer,
                 color = if (isOnHold) Color(0xFFFFC857) else TextSecondary,
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
@@ -670,13 +667,26 @@ private fun ConnectedCallView(
 @Composable
 private fun BoxScope.inlineKeypad(
     settings: EscapeCallSettings,
-    statusText: String,
+    callState: CallScreenState,
+    isOnHold: Boolean,
+    timer: CallTimer,
     dialedDigits: String,
     onMinimize: () -> Unit,
-    onDigitPressed: (KeypadKey) -> Unit,
+    onDigitPressed: (String) -> Unit,
     onBackspace: () -> Unit,
     onEndCall: () -> Unit
 ) {
+    val haptics = LocalHapticFeedback.current
+    val toneGenerator = remember {
+        try {
+            ToneGenerator(AudioManager.STREAM_DTMF, 80)
+        } catch (e: Exception) {
+            null
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { toneGenerator?.release() }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -708,7 +718,7 @@ private fun BoxScope.inlineKeypad(
         }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = settings.callerName,
+            text = callerDisplayName(settings.callerName),
             color = TextPrimary,
             fontSize = 20.sp,
             fontWeight = FontWeight.Medium,
@@ -716,10 +726,13 @@ private fun BoxScope.inlineKeypad(
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = statusText,
+        CallStatusText(
+            callState = callState,
+            isOnHold = isOnHold,
+            timer = timer,
             color = TextSecondary,
-            fontSize = 13.sp
+            fontSize = 13.sp,
+            textAlign = TextAlign.Start
         )
         Spacer(modifier = Modifier.weight(1f))
         Box(
@@ -748,7 +761,11 @@ private fun BoxScope.inlineKeypad(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     rowKeys.forEach { key ->
-                        KeypadKeyButton(key = key, onClick = { onDigitPressed(key) })
+                        KeypadKeyButton(key = key, onClick = {
+                            toneGenerator?.startTone(key.tone, 120)
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDigitPressed(key.digit)
+                        })
                     }
                 }
             }
@@ -979,6 +996,36 @@ private fun RoundEndCallButton(onClick: () -> Unit) {
     }
 }
 
+private class CallTimer {
+    var seconds by mutableIntStateOf(0)
+}
+
+@Composable
+private fun CallStatusText(
+    callState: CallScreenState,
+    isOnHold: Boolean,
+    timer: CallTimer,
+    color: Color,
+    fontSize: TextUnit,
+    textAlign: TextAlign,
+    modifier: Modifier = Modifier
+) {
+    val text = when {
+        callState == CallScreenState.CALLING -> "Calling..."
+        isOnHold -> "On hold"
+        else -> String.format(Locale.US, "%02d:%02d", timer.seconds / 60, timer.seconds % 60)
+    }
+    Text(
+        text = text,
+        color = color,
+        fontSize = fontSize,
+        textAlign = textAlign,
+        modifier = modifier
+    )
+}
+
+private fun callerDisplayName(name: String): String = name.trim().ifEmpty { "Unknown" }
+
 @Composable
 private fun CallerAvatar(
     settings: EscapeCallSettings,
@@ -1011,7 +1058,7 @@ private fun CallerAvatar(
             )
         } else {
             Text(
-                text = monogramFor(settings.callerName),
+                text = monogramFor(callerDisplayName(settings.callerName)),
                 color = TextPrimary,
                 fontSize = (size.value * 0.42f).sp,
                 fontWeight = FontWeight.Medium
@@ -1045,9 +1092,9 @@ private fun decodeScaledBitmap(path: String): ImageBitmap? {
     return try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
-        val sampleSize = sampleDownsample(bounds.outWidth, bounds.outHeight, 768)
+        val sampleSize = sampleDownsample(bounds.outWidth, bounds.outHeight, 384)
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        BitmapFactory.decodeFile(path, options)?.asImageBitmap()
+        toScaledBitmap(BitmapFactory.decodeFile(path, options), 384)
     } catch (e: Exception) {
         null
     }
@@ -1059,7 +1106,7 @@ private fun decodeBackdropFromFile(path: String): ImageBitmap? {
         BitmapFactory.decodeFile(path, bounds)
         val sampleSize = sampleDownsample(bounds.outWidth, bounds.outHeight, 192)
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        toBackdropBitmap(BitmapFactory.decodeFile(path, options))
+        toScaledBitmap(BitmapFactory.decodeFile(path, options), 112)
     } catch (e: Exception) {
         null
     }
@@ -1071,7 +1118,7 @@ private fun decodeBackdropFromResource(resources: Resources, resourceId: Int): I
         BitmapFactory.decodeResource(resources, resourceId, bounds)
         val sampleSize = sampleDownsample(bounds.outWidth, bounds.outHeight, 192)
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        toBackdropBitmap(BitmapFactory.decodeResource(resources, resourceId, options))
+        toScaledBitmap(BitmapFactory.decodeResource(resources, resourceId, options), 112)
     } catch (e: Exception) {
         null
     }
@@ -1085,10 +1132,9 @@ private fun sampleDownsample(width: Int, height: Int, limit: Int): Int {
     return sampleSize
 }
 
-private fun toBackdropBitmap(bitmap: Bitmap?): ImageBitmap? {
+private fun toScaledBitmap(bitmap: Bitmap?, targetMax: Int): ImageBitmap? {
     if (bitmap == null) return null
     val maxSide = maxOf(bitmap.width, bitmap.height)
-    val targetMax = 112
     if (maxSide <= targetMax) return bitmap.asImageBitmap()
     val ratio = targetMax.toFloat() / maxSide
     val width = maxOf(1, (bitmap.width * ratio).toInt())
@@ -1194,7 +1240,7 @@ private fun CallEndedView(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = settings.callerName,
+            text = callerDisplayName(settings.callerName),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Medium,
